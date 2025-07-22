@@ -50,6 +50,10 @@ The application follows a monorepo structure with a clear separation between cli
 
 - **Database Integration**: Added PostgreSQL database with Drizzle ORM for persistent data storage
 - **Card Selector Redesign**: Replaced complex 13x13 grid with efficient 3-step selection (first card, second card, suited/offsuit toggle)
+- **Multi-Action Hand Entry**: Redesigned action tracking to support multiple actions per street (preflop, flop, turn, river)
+- **Position Order Fix**: Corrected position sequence to follow clockwise button movement (BTN → CO → HJ → LJ → MP → UTG+1 → UTG → BB → SB)
+- **UI Layout Optimization**: Relocated position and blind level selectors to upper right corner with smaller form factors
+- **Enhanced Action Interface**: Each street now allows multiple actions with visual tags and removal capability
 - **User Interface Improvements**: Enhanced tournament creation form and hand entry workflow
 - **Statistics Integration**: Real-time poker statistics calculation (VPIP, PFR, premium hands, win rate)
 

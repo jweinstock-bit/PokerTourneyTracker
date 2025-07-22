@@ -9,7 +9,7 @@ import CardSelector from "@/components/card-selector";
 import PositionSelector from "@/components/position-selector";
 import HandHistory from "@/components/hand-history";
 import { apiRequest } from "@/lib/queryClient";
-import { formatBlindLevel, getNextPosition, isPremiumHand } from "@/lib/poker-utils";
+import { POSITIONS, formatBlindLevel, getNextPosition, isPremiumHand } from "@/lib/poker-utils";
 import type { Tournament, Hand, InsertHand } from "@shared/schema";
 
 export default function HandEntry() {
@@ -21,10 +21,10 @@ export default function HandEntry() {
   const [selectedCards, setSelectedCards] = useState<string>("");
   const [position, setPosition] = useState<string>("BTN");
   const [blindLevel, setBlindLevel] = useState<number>(1);
-  const [preflopAction, setPreflopAction] = useState<string>("");
-  const [flopAction, setFlopAction] = useState<string>("");
-  const [turnAction, setTurnAction] = useState<string>("");
-  const [riverAction, setRiverAction] = useState<string>("");
+  const [preflopActions, setPreflopActions] = useState<string[]>([]);
+  const [flopActions, setFlopActions] = useState<string[]>([]);
+  const [turnActions, setTurnActions] = useState<string[]>([]);
+  const [riverActions, setRiverActions] = useState<string[]>([]);
   const [result, setResult] = useState<string>("folded");
 
   const { data: tournament } = useQuery<Tournament>({
@@ -57,10 +57,10 @@ export default function HandEntry() {
       
       // Reset form
       setSelectedCards("");
-      setPreflopAction("");
-      setFlopAction("");
-      setTurnAction("");
-      setRiverAction("");
+      setPreflopActions([]);
+      setFlopActions([]);
+      setTurnActions([]);
+      setRiverActions([]);
       setResult("folded");
       
       // Auto-advance position
@@ -81,10 +81,10 @@ export default function HandEntry() {
   });
 
   const handleSaveHand = () => {
-    if (!selectedCards) {
+    if (!selectedCards || preflopActions.length === 0) {
       toast({
-        title: "Please select cards",
-        description: "You must select cards before saving the hand",
+        title: "Missing information",
+        description: "Please select cards and at least one preflop action",
         variant: "destructive",
       });
       return;
@@ -95,16 +95,61 @@ export default function HandEntry() {
       cards: selectedCards,
       position,
       blindLevel,
-      isPremium: isPremiumHand(selectedCards),
-      preflopAction,
-      flopAction: result === "folded" && !flopAction ? null : flopAction,
-      turnAction: result === "folded" && !turnAction ? null : turnAction,
-      riverAction: result === "folded" && !riverAction ? null : riverAction,
+      preflopAction: preflopActions.join(", "),
+      flopAction: flopActions.length > 0 ? flopActions.join(", ") : null,
+      turnAction: turnActions.length > 0 ? turnActions.join(", ") : null,
+      riverAction: riverActions.length > 0 ? riverActions.join(", ") : null,
       result,
-      played: result !== "folded",
+      isPremium: isPremiumHand(selectedCards),
     };
 
     saveHandMutation.mutate(handData);
+  };
+
+  const addAction = (street: 'preflop' | 'flop' | 'turn' | 'river', action: string) => {
+    switch (street) {
+      case 'preflop':
+        setPreflopActions([...preflopActions, action]);
+        if (action === 'fold') setResult('folded');
+        break;
+      case 'flop':
+        setFlopActions([...flopActions, action]);
+        if (action === 'fold') setResult('folded');
+        break;
+      case 'turn':
+        setTurnActions([...turnActions, action]);
+        if (action === 'fold') setResult('folded');
+        break;
+      case 'river':
+        setRiverActions([...riverActions, action]);
+        if (action === 'fold') setResult('folded');
+        break;
+    }
+  };
+
+  const removeAction = (street: 'preflop' | 'flop' | 'turn' | 'river', index: number) => {
+    switch (street) {
+      case 'preflop':
+        const newPreflopActions = [...preflopActions];
+        newPreflopActions.splice(index, 1);
+        setPreflopActions(newPreflopActions);
+        break;
+      case 'flop':
+        const newFlopActions = [...flopActions];
+        newFlopActions.splice(index, 1);
+        setFlopActions(newFlopActions);
+        break;
+      case 'turn':
+        const newTurnActions = [...turnActions];
+        newTurnActions.splice(index, 1);
+        setTurnActions(newTurnActions);
+        break;
+      case 'river':
+        const newRiverActions = [...riverActions];
+        newRiverActions.splice(index, 1);
+        setRiverActions(newRiverActions);
+        break;
+    }
   };
 
   if (!tournament) {
@@ -154,7 +199,6 @@ export default function HandEntry() {
         <div className="xl:col-span-2">
           <Card>
             <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">New Hand Entry</h3>
 
               {/* Card Selection */}
               <div className="mb-6">
@@ -164,26 +208,33 @@ export default function HandEntry() {
                 />
               </div>
 
-              {/* Position & Blind Level */}
-              <div className="grid grid-cols-2 gap-6 mb-6">
-                <PositionSelector 
-                  selectedPosition={position}
-                  onPositionSelect={setPosition}
-                />
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Blind Level</label>
-                  <div className="flex items-center space-x-2">
+              {/* Header with Position & Blind Level in upper right */}
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold text-gray-900">New Hand Entry</h3>
+                <div className="flex items-center space-x-4">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Position</label>
+                    <select 
+                      value={position}
+                      onChange={(e) => setPosition(e.target.value)}
+                      className="px-3 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green"
+                    >
+                      {POSITIONS.map((pos) => (
+                        <option key={pos} value={pos}>{pos}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Blind Level</label>
                     <select 
                       value={blindLevel}
                       onChange={(e) => setBlindLevel(parseInt(e.target.value))}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-poker-green"
+                      className="px-3 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green"
                     >
                       {Array.from({ length: 25 }, (_, i) => i + 1).map(level => (
                         <option key={level} value={level}>Level {level}</option>
                       ))}
                     </select>
-                    <Button variant="outline" size="sm">Auto</Button>
                   </div>
                 </div>
               </div>
@@ -192,213 +243,250 @@ export default function HandEntry() {
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-3">Actions</label>
                 <div className="space-y-4">
-                  {/* Preflop */}
+                  
+                  {/* Preflop Actions */}
                   <div className="bg-gray-50 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="font-medium text-gray-900">Preflop</h4>
                       <div className="flex space-x-2">
                         <Button 
                           size="sm" 
-                          variant={preflopAction.includes("raise") ? "default" : "outline"}
-                          onClick={() => setPreflopAction("raise")}
+                          variant="outline"
+                          onClick={() => addAction('preflop', 'raise')}
                           className="text-xs"
                         >
                           Raise
                         </Button>
                         <Button 
                           size="sm" 
-                          variant={preflopAction === "call" ? "default" : "outline"}
-                          onClick={() => setPreflopAction("call")}
+                          variant="outline"
+                          onClick={() => addAction('preflop', 'call')}
                           className="text-xs"
                         >
                           Call
                         </Button>
                         <Button 
                           size="sm" 
-                          variant={preflopAction === "check" ? "default" : "outline"}
-                          onClick={() => setPreflopAction("check")}
+                          variant="outline"
+                          onClick={() => addAction('preflop', 'check')}
                           className="text-xs"
                         >
                           Check
                         </Button>
                         <Button 
                           size="sm" 
-                          variant={preflopAction === "fold" ? "destructive" : "outline"}
-                          onClick={() => {
-                            setPreflopAction("fold");
-                            setResult("folded");
-                          }}
+                          variant="destructive"
+                          onClick={() => addAction('preflop', 'fold')}
                           className="text-xs"
                         >
                           Fold
                         </Button>
                       </div>
                     </div>
-                    <input 
-                      type="text" 
-                      value={preflopAction}
-                      onChange={(e) => setPreflopAction(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green" 
-                      placeholder="Action description..."
-                    />
+                    
+                    {/* Display selected preflop actions */}
+                    {preflopActions.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {preflopActions.map((action, index) => (
+                          <div key={index} className="flex items-center space-x-1 bg-white px-2 py-1 rounded border">
+                            <span className="text-sm">{action}</span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => removeAction('preflop', index)}
+                              className="h-4 w-4 p-0 text-gray-400 hover:text-gray-600"
+                            >
+                              ×
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Flop */}
-                  {preflopAction && preflopAction !== "fold" && (
+                  {/* Flop Actions */}
+                  {preflopActions.length > 0 && !preflopActions.includes("fold") && (
                     <div className="bg-blue-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="font-medium text-gray-900">Flop</h4>
                         <div className="flex space-x-2">
                           <Button 
                             size="sm" 
-                            variant={flopAction.includes("bet") || flopAction.includes("raise") ? "default" : "outline"}
-                            onClick={() => setFlopAction("bet")}
+                            variant="outline"
+                            onClick={() => addAction('flop', 'bet')}
                             className="text-xs"
                           >
                             Bet
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={flopAction === "call" ? "default" : "outline"}
-                            onClick={() => setFlopAction("call")}
+                            variant="outline"
+                            onClick={() => addAction('flop', 'call')}
                             className="text-xs"
                           >
                             Call
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={flopAction === "check" ? "default" : "outline"}
-                            onClick={() => setFlopAction("check")}
+                            variant="outline"
+                            onClick={() => addAction('flop', 'check')}
                             className="text-xs"
                           >
                             Check
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={flopAction === "fold" ? "destructive" : "outline"}
-                            onClick={() => {
-                              setFlopAction("fold");
-                              setResult("lost");
-                            }}
+                            variant="destructive"
+                            onClick={() => addAction('flop', 'fold')}
                             className="text-xs"
                           >
                             Fold
                           </Button>
                         </div>
                       </div>
-                      <input 
-                        type="text" 
-                        value={flopAction}
-                        onChange={(e) => setFlopAction(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green" 
-                        placeholder="Action description..."
-                      />
+                      
+                      {/* Display selected flop actions */}
+                      {flopActions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {flopActions.map((action, index) => (
+                            <div key={index} className="flex items-center space-x-1 bg-white px-2 py-1 rounded border">
+                              <span className="text-sm">{action}</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeAction('flop', index)}
+                                className="h-4 w-4 p-0 text-gray-400 hover:text-gray-600"
+                              >
+                                ×
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* Turn */}
-                  {flopAction && flopAction !== "fold" && (
+                  {/* Turn Actions */}
+                  {flopActions.length > 0 && !flopActions.includes("fold") && (
                     <div className="bg-green-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="font-medium text-gray-900">Turn</h4>
                         <div className="flex space-x-2">
                           <Button 
                             size="sm" 
-                            variant={turnAction.includes("bet") || turnAction.includes("raise") ? "default" : "outline"}
-                            onClick={() => setTurnAction("bet")}
+                            variant="outline"
+                            onClick={() => addAction('turn', 'bet')}
                             className="text-xs"
                           >
                             Bet
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={turnAction === "call" ? "default" : "outline"}
-                            onClick={() => setTurnAction("call")}
+                            variant="outline"
+                            onClick={() => addAction('turn', 'call')}
                             className="text-xs"
                           >
                             Call
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={turnAction === "check" ? "default" : "outline"}
-                            onClick={() => setTurnAction("check")}
+                            variant="outline"
+                            onClick={() => addAction('turn', 'check')}
                             className="text-xs"
                           >
                             Check
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={turnAction === "fold" ? "destructive" : "outline"}
-                            onClick={() => {
-                              setTurnAction("fold");
-                              setResult("lost");
-                            }}
+                            variant="destructive"
+                            onClick={() => addAction('turn', 'fold')}
                             className="text-xs"
                           >
                             Fold
                           </Button>
                         </div>
                       </div>
-                      <input 
-                        type="text" 
-                        value={turnAction}
-                        onChange={(e) => setTurnAction(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green" 
-                        placeholder="Action description..."
-                      />
+                      
+                      {/* Display selected turn actions */}
+                      {turnActions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {turnActions.map((action, index) => (
+                            <div key={index} className="flex items-center space-x-1 bg-white px-2 py-1 rounded border">
+                              <span className="text-sm">{action}</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeAction('turn', index)}
+                                className="h-4 w-4 p-0 text-gray-400 hover:text-gray-600"
+                              >
+                                ×
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* River */}
-                  {turnAction && turnAction !== "fold" && (
+                  {/* River Actions */}
+                  {turnActions.length > 0 && !turnActions.includes("fold") && (
                     <div className="bg-purple-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="font-medium text-gray-900">River</h4>
                         <div className="flex space-x-2">
                           <Button 
                             size="sm" 
-                            variant={riverAction.includes("bet") || riverAction.includes("raise") ? "default" : "outline"}
-                            onClick={() => setRiverAction("bet")}
+                            variant="outline"
+                            onClick={() => addAction('river', 'bet')}
                             className="text-xs"
                           >
                             Bet
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={riverAction === "call" ? "default" : "outline"}
-                            onClick={() => setRiverAction("call")}
+                            variant="outline"
+                            onClick={() => addAction('river', 'call')}
                             className="text-xs"
                           >
                             Call
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={riverAction === "check" ? "default" : "outline"}
-                            onClick={() => setRiverAction("check")}
+                            variant="outline"
+                            onClick={() => addAction('river', 'check')}
                             className="text-xs"
                           >
                             Check
                           </Button>
                           <Button 
                             size="sm" 
-                            variant={riverAction === "fold" ? "destructive" : "outline"}
-                            onClick={() => {
-                              setRiverAction("fold");
-                              setResult("lost");
-                            }}
+                            variant="destructive"
+                            onClick={() => addAction('river', 'fold')}
                             className="text-xs"
                           >
                             Fold
                           </Button>
                         </div>
                       </div>
-                      <input 
-                        type="text" 
-                        value={riverAction}
-                        onChange={(e) => setRiverAction(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-poker-green" 
-                        placeholder="Action description..."
-                      />
+                      
+                      {/* Display selected river actions */}
+                      {riverActions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {riverActions.map((action, index) => (
+                            <div key={index} className="flex items-center space-x-1 bg-white px-2 py-1 rounded border">
+                              <span className="text-sm">{action}</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeAction('river', index)}
+                                className="h-4 w-4 p-0 text-gray-400 hover:text-gray-600"
+                              >
+                                ×
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

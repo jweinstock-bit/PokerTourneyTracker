@@ -1,6 +1,6 @@
 export const PREMIUM_HANDS = ['AA', 'KK', 'JJ', 'TT', 'AKs', 'AKo', 'AQs', 'AQo'];
 
-export const POSITIONS = ['SB', 'BB', 'UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO', 'BTN'];
+export const POSITIONS = ['BTN', 'CO', 'HJ', 'LJ', 'MP', 'UTG+1', 'UTG', 'BB', 'SB'];
 
 export const BLIND_LEVELS = [
   { level: 1, small: 25, big: 50, ante: 0 },
