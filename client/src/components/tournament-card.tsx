@@ -63,7 +63,7 @@ export default function TournamentCard({ tournament, onClick }: TournamentCardPr
                 {tournament.status === "completed" ? "Completed" : 
                  tournament.status === "active" ? "In Progress" : "Busted"}
               </Badge>
-              {tournament.result !== 0 && (
+              {tournament.result !== null && tournament.result !== 0 && (
                 <Badge variant={tournament.result > 0 ? "default" : "destructive"} className="poker-gold text-white">
                   {tournament.result > 0 ? "+" : ""}${tournament.result}
                 </Badge>

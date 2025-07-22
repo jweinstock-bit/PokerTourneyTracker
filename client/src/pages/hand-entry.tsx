@@ -35,7 +35,12 @@ export default function HandEntry() {
     queryKey: ["/api/tournaments", tournamentId, "hands", "recent"],
   });
 
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<{
+    vpip: number;
+    pfr: number;
+    premiumHands: number;
+    winRate: number;
+  }>({
     queryKey: ["/api/tournaments", tournamentId, "stats"],
   });
 
@@ -207,6 +212,14 @@ export default function HandEntry() {
                           className="text-xs"
                         >
                           Call
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant={preflopAction === "check" ? "default" : "outline"}
+                          onClick={() => setPreflopAction("check")}
+                          className="text-xs"
+                        >
+                          Check
                         </Button>
                         <Button 
                           size="sm" 

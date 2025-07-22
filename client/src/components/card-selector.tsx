@@ -112,7 +112,7 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
                 className={`px-4 py-2 text-sm font-medium ${
                   suited ? 'poker-green text-white' : ''
                 }`}
-                onClick={handleSuitToggle}
+                onClick={() => handleSuitToggle()}
               >
                 Suited (s)
               </Button>
@@ -122,7 +122,7 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
                 className={`px-4 py-2 text-sm font-medium ${
                   !suited ? 'poker-green text-white' : ''
                 }`}
-                onClick={handleSuitToggle}
+                onClick={() => handleSuitToggle()}
               >
                 Offsuit (o)
               </Button>
