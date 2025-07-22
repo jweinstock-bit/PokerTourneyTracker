@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { isPremiumHand } from "@/lib/poker-utils";
@@ -10,121 +11,132 @@ interface CardSelectorProps {
 export default function CardSelector({ selectedCards, onCardSelect }: CardSelectorProps) {
   const ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
   
-  const getCardCombination = (rank1: string, rank2: string, suited: boolean) => {
-    if (rank1 === rank2) return rank1 + rank1;
-    return rank1 + rank2 + (suited ? 's' : 'o');
-  };
-
-  const renderCardButton = (rank1: string, rank2: string) => {
-    const isPair = rank1 === rank2;
-    const suitedCards = isPair ? rank1 + rank1 : getCardCombination(rank1, rank2, true);
-    const offsuitCards = isPair ? rank1 + rank1 : getCardCombination(rank1, rank2, false);
+  // Parse current selection to individual components
+  const parseCards = (cards: string) => {
+    if (!cards) return { card1: '', card2: '', suited: true };
     
-    // For pairs, just show one button
-    if (isPair) {
-      const isSelected = selectedCards === suitedCards;
-      const premium = isPremiumHand(suitedCards);
-      
-      return (
-        <Button
-          key={suitedCards}
-          variant={isSelected ? "default" : "outline"}
-          size="sm"
-          className={`h-8 w-8 text-xs font-bold card-button ${
-            premium ? 'poker-gold text-white premium-hand' : ''
-          } ${isSelected ? 'ring-2 ring-poker-green' : ''}`}
-          onClick={() => onCardSelect(isSelected ? "" : suitedCards)}
-        >
-          {suitedCards}
-        </Button>
-      );
+    if (cards.length === 2 && cards[0] === cards[1]) {
+      // Pair (e.g., "AA", "KK")
+      return { card1: cards[0], card2: cards[0], suited: true };
+    } else if (cards.length === 3) {
+      // Non-pair with suit indicator (e.g., "AKs", "72o")
+      const suited = cards[2] === 's';
+      return { card1: cards[0], card2: cards[1], suited };
     }
-
-    // For non-pairs, show suited version
-    const isSelectedSuited = selectedCards === suitedCards;
-    const premium = isPremiumHand(suitedCards);
     
-    return (
-      <Button
-        key={suitedCards}
-        variant={isSelectedSuited ? "default" : "outline"}
-        size="sm"
-        className={`h-8 w-8 text-xs font-bold card-button ${
-          premium ? 'poker-gold text-white premium-hand' : ''
-        } ${isSelectedSuited ? 'ring-2 ring-poker-green' : ''}`}
-        onClick={() => onCardSelect(isSelectedSuited ? "" : suitedCards)}
-      >
-        {suitedCards}
-      </Button>
-    );
+    return { card1: '', card2: '', suited: true };
   };
 
-  const renderOffsuitButton = (rank1: string, rank2: string) => {
-    if (rank1 === rank2) return null; // No offsuit for pairs
-    
-    const offsuitCards = getCardCombination(rank1, rank2, false);
-    const isSelectedOffsuit = selectedCards === offsuitCards;
-    const premium = isPremiumHand(offsuitCards);
-    
-    return (
-      <Button
-        key={offsuitCards}
-        variant={isSelectedOffsuit ? "default" : "outline"}
-        size="sm"
-        className={`h-8 w-8 text-xs font-bold card-button ${
-          premium ? 'poker-gold text-white premium-hand' : ''
-        } ${isSelectedOffsuit ? 'ring-2 ring-poker-green' : ''}`}
-        onClick={() => onCardSelect(isSelectedOffsuit ? "" : offsuitCards)}
-      >
-        {offsuitCards}
-      </Button>
-    );
+  const { card1, card2, suited } = parseCards(selectedCards);
+
+  const buildCardString = (c1: string, c2: string, isSuited: boolean) => {
+    if (!c1 || !c2) return '';
+    if (c1 === c2) return c1 + c1; // Pairs don't need suit indicator
+    return c1 + c2 + (isSuited ? 's' : 'o');
+  };
+
+  const handleCard1Select = (rank: string) => {
+    const newCards = buildCardString(rank, card2, suited);
+    onCardSelect(newCards);
+  };
+
+  const handleCard2Select = (rank: string) => {
+    const newCards = buildCardString(card1, rank, suited);
+    onCardSelect(newCards);
+  };
+
+  const handleSuitToggle = () => {
+    if (card1 && card2 && card1 !== card2) {
+      const newCards = buildCardString(card1, card2, !suited);
+      onCardSelect(newCards);
+    }
+  };
+
+  const clearSelection = () => {
+    onCardSelect('');
   };
 
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-3">Select Cards</label>
       
-      {/* Card Grid */}
-      <div className="grid grid-cols-13 gap-1 mb-4">
-        {/* Header row */}
-        <div></div>
-        {ranks.map(rank => (
-          <div key={rank} className="text-xs text-center font-medium text-gray-500 py-2">
-            {rank}
+      <div className="space-y-4">
+        {/* Card 1 Selection */}
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-2">First Card</label>
+          <div className="flex flex-wrap gap-1">
+            {ranks.map((rank) => (
+              <Button
+                key={rank}
+                variant={card1 === rank ? "default" : "outline"}
+                size="sm"
+                className={`h-8 w-8 text-sm font-bold card-button ${
+                  card1 === rank ? 'poker-green text-white ring-2 ring-poker-green' : ''
+                }`}
+                onClick={() => handleCard1Select(rank)}
+              >
+                {rank}
+              </Button>
+            ))}
           </div>
-        ))}
-        
-        {/* Card combinations */}
-        {ranks.map((rank1, i) => (
-          <div key={rank1} className="contents">
-            {/* Row header */}
-            <div className="text-xs text-center font-medium text-gray-500 py-2">
-              {rank1}
+        </div>
+
+        {/* Card 2 Selection */}
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-2">Second Card</label>
+          <div className="flex flex-wrap gap-1">
+            {ranks.map((rank) => (
+              <Button
+                key={rank}
+                variant={card2 === rank ? "default" : "outline"}
+                size="sm"
+                className={`h-8 w-8 text-sm font-bold card-button ${
+                  card2 === rank ? 'poker-green text-white ring-2 ring-poker-green' : ''
+                }`}
+                onClick={() => handleCard2Select(rank)}
+              >
+                {rank}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Suited/Offsuit Toggle */}
+        {card1 && card2 && card1 !== card2 && (
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-2">Suit</label>
+            <div className="flex space-x-2">
+              <Button
+                variant={suited ? "default" : "outline"}
+                size="sm"
+                className={`px-4 py-2 text-sm font-medium ${
+                  suited ? 'poker-green text-white' : ''
+                }`}
+                onClick={() => suited || handleSuitToggle()}
+              >
+                Suited (s)
+              </Button>
+              <Button
+                variant={!suited ? "default" : "outline"}
+                size="sm"
+                className={`px-4 py-2 text-sm font-medium ${
+                  !suited ? 'poker-green text-white' : ''
+                }`}
+                onClick={() => !suited || handleSuitToggle()}
+              >
+                Offsuit (o)
+              </Button>
             </div>
-            
-            {/* Card buttons */}
-            {ranks.map((rank2, j) => {
-              if (i === j) {
-                // Diagonal - pairs
-                return renderCardButton(rank1, rank2);
-              } else if (i < j) {
-                // Upper triangle - suited
-                return renderCardButton(rank1, rank2);
-              } else {
-                // Lower triangle - offsuit
-                return renderOffsuitButton(rank2, rank1);
-              }
-            })}
           </div>
-        ))}
+        )}
       </div>
 
-      <div className="flex items-center justify-between">
+      {/* Current Selection Display */}
+      <div className="flex items-center justify-between mt-4 pt-4 border-t">
         <div className="flex items-center space-x-4">
           <span className="text-sm font-medium text-gray-700">Selected: </span>
           {selectedCards ? (
-            <Badge className={`px-3 py-1 font-bold ${
+            <Badge className={`px-3 py-1 font-bold text-lg ${
               isPremiumHand(selectedCards) ? 'poker-gold text-white' : 'poker-green text-white'
             }`}>
               {selectedCards}
@@ -136,7 +148,7 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onCardSelect("")}
+              onClick={clearSelection}
               className="text-xs text-poker-green hover:underline"
             >
               Clear
@@ -145,7 +157,7 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
         </div>
         
         {selectedCards && isPremiumHand(selectedCards) && (
-          <Badge variant="outline" className="text-poker-gold border-poker-gold">
+          <Badge variant="outline" className="text-poker-gold border-poker-gold font-medium">
             Premium Hand
           </Badge>
         )}
