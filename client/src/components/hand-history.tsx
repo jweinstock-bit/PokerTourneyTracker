@@ -54,6 +54,20 @@ export default function HandHistory({ tournamentId, recentHands }: HandHistoryPr
     }
   };
 
+  const getActionAbbreviations = (actions: string | null) => {
+    if (!actions) return "";
+    return actions.split(", ").map(action => {
+      switch (action.toLowerCase()) {
+        case "check": return "X";
+        case "raise": return "R";
+        case "call": return "C";
+        case "fold": return "F";
+        case "bet": return "B";
+        default: return action.charAt(0).toUpperCase();
+      }
+    }).join("");
+  };
+
   if (showFullHistory && historyData) {
     return (
       <Card>
@@ -82,7 +96,13 @@ export default function HandHistory({ tournamentId, recentHands }: HandHistoryPr
                   >
                     {hand.cards}
                   </Badge>
-                  <span className="text-xs text-gray-600">{hand.position}</span>
+                  <span className="text-xs text-gray-600 font-mono">{hand.position}</span>
+                  <span className="text-xs text-gray-500 font-mono">
+                    {getActionAbbreviations(hand.preflopAction)}
+                    {hand.flopAction && `/${getActionAbbreviations(hand.flopAction)}`}
+                    {hand.turnAction && `/${getActionAbbreviations(hand.turnAction)}`}
+                    {hand.riverAction && `/${getActionAbbreviations(hand.riverAction)}`}
+                  </span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge 
@@ -162,7 +182,13 @@ export default function HandHistory({ tournamentId, recentHands }: HandHistoryPr
                   >
                     {hand.cards}
                   </Badge>
-                  <span className="text-xs text-gray-600">{hand.position}</span>
+                  <span className="text-xs text-gray-600 font-mono">{hand.position}</span>
+                  <span className="text-xs text-gray-500 font-mono">
+                    {getActionAbbreviations(hand.preflopAction)}
+                    {hand.flopAction && `/${getActionAbbreviations(hand.flopAction)}`}
+                    {hand.turnAction && `/${getActionAbbreviations(hand.turnAction)}`}
+                    {hand.riverAction && `/${getActionAbbreviations(hand.riverAction)}`}
+                  </span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge 

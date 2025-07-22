@@ -113,13 +113,23 @@ export class DatabaseStorage implements IStorage {
       return { vpip: 0, pfr: 0, premiumHands: 0, winRate: 0 };
     }
     
-    const playedHands = tournamentHands.filter(h => h.played);
+    // VPIP: hands where voluntary chips were put in (not folded preflop without action)
+    const vpipHands = tournamentHands.filter(h => {
+      // If folded preflop, only count if there was a voluntary action like call or raise
+      if (h.result === 'folded' && h.preflopAction) {
+        return h.preflopAction.includes('call') || h.preflopAction.includes('raise') || h.preflopAction.includes('bet');
+      }
+      // All non-folded hands count as VPIP (they saw flop/turn/river)
+      return h.result !== 'folded';
+    });
+    
     const preflopRaises = tournamentHands.filter(h => h.preflopAction?.includes('raise') || h.preflopAction?.includes('bet'));
     const premiumHands = tournamentHands.filter(h => h.isPremium).length;
+    const playedHands = tournamentHands.filter(h => h.result !== 'folded');
     const wonHands = tournamentHands.filter(h => h.result === 'won').length;
     
     return {
-      vpip: Math.round((playedHands.length / tournamentHands.length) * 100),
+      vpip: Math.round((vpipHands.length / tournamentHands.length) * 100),
       pfr: Math.round((preflopRaises.length / tournamentHands.length) * 100),
       premiumHands,
       winRate: playedHands.length > 0 ? Math.round((wonHands / playedHands.length) * 100) : 0,

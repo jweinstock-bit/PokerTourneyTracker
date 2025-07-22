@@ -275,7 +275,7 @@ export default function HandEntry() {
                         </Button>
                         <Button 
                           size="sm" 
-                          variant="destructive"
+                          variant="outline"
                           onClick={() => addAction('preflop', 'fold')}
                           className="text-xs"
                         >
@@ -336,7 +336,7 @@ export default function HandEntry() {
                           </Button>
                           <Button 
                             size="sm" 
-                            variant="destructive"
+                            variant="outline"
                             onClick={() => addAction('flop', 'fold')}
                             className="text-xs"
                           >
@@ -398,7 +398,7 @@ export default function HandEntry() {
                           </Button>
                           <Button 
                             size="sm" 
-                            variant="destructive"
+                            variant="outline"
                             onClick={() => addAction('turn', 'fold')}
                             className="text-xs"
                           >
@@ -460,7 +460,7 @@ export default function HandEntry() {
                           </Button>
                           <Button 
                             size="sm" 
-                            variant="destructive"
+                            variant="outline"
                             onClick={() => addAction('river', 'fold')}
                             className="text-xs"
                           >
