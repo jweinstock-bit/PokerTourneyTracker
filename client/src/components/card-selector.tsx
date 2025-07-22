@@ -15,7 +15,10 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
   const parseCards = (cards: string) => {
     if (!cards) return { card1: '', card2: '', suited: true };
     
-    if (cards.length === 2 && cards[0] === cards[1]) {
+    if (cards.length === 1) {
+      // Single card selected (temporary state)
+      return { card1: cards[0], card2: '', suited: true };
+    } else if (cards.length === 2 && cards[0] === cards[1]) {
       // Pair (e.g., "AA", "KK")
       return { card1: cards[0], card2: cards[0], suited: true };
     } else if (cards.length === 3) {
@@ -30,19 +33,50 @@ export default function CardSelector({ selectedCards, onCardSelect }: CardSelect
   const { card1, card2, suited } = parseCards(selectedCards);
 
   const buildCardString = (c1: string, c2: string, isSuited: boolean) => {
-    if (!c1 || !c2) return '';
+    if (!c1 && !c2) return '';
+    if (c1 && !c2) return ''; // Need both cards for a valid hand
+    if (!c1 && c2) return ''; // Need both cards for a valid hand
     if (c1 === c2) return c1 + c1; // Pairs don't need suit indicator
     return c1 + c2 + (isSuited ? 's' : 'o');
   };
 
   const handleCard1Select = (rank: string) => {
-    const newCards = buildCardString(rank, card2, suited);
-    onCardSelect(newCards);
+    // If clicking the same card, deselect it
+    if (card1 === rank) {
+      onCardSelect('');
+      return;
+    }
+    
+    // If we have a second card, build the combination
+    if (card2) {
+      const newCards = buildCardString(rank, card2, suited);
+      onCardSelect(newCards);
+    } else {
+      // Just store the first card selection temporarily
+      // We'll build the full string when second card is selected
+      onCardSelect(rank);
+    }
   };
 
   const handleCard2Select = (rank: string) => {
-    const newCards = buildCardString(card1, rank, suited);
-    onCardSelect(newCards);
+    // If clicking the same card, deselect it
+    if (card2 === rank && card1 !== rank) {
+      if (card1) {
+        onCardSelect(card1); // Keep only first card
+      } else {
+        onCardSelect('');
+      }
+      return;
+    }
+    
+    // If we have a first card, build the combination
+    if (card1) {
+      const newCards = buildCardString(card1, rank, suited);
+      onCardSelect(newCards);
+    } else {
+      // Store as first card if no first card selected
+      onCardSelect(rank);
+    }
   };
 
   const handleSuitToggle = () => {
