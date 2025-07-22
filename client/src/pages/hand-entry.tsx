@@ -25,7 +25,7 @@ export default function HandEntry() {
   const [flopActions, setFlopActions] = useState<string[]>([]);
   const [turnActions, setTurnActions] = useState<string[]>([]);
   const [riverActions, setRiverActions] = useState<string[]>([]);
-  const [result, setResult] = useState<string>("folded");
+  const [result, setResult] = useState<string>("won");
 
   const { data: tournament } = useQuery<Tournament>({
     queryKey: ["/api/tournaments", tournamentId],
@@ -61,7 +61,7 @@ export default function HandEntry() {
       setFlopActions([]);
       setTurnActions([]);
       setRiverActions([]);
-      setResult("folded");
+      setResult("won");
       
       // Auto-advance position
       setPosition(getNextPosition(position));
