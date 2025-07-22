@@ -30,7 +30,7 @@ The application follows a monorepo structure with a clear separation between cli
 
 ### Backend Architecture
 - **Express Server**: RESTful API with middleware for logging and error handling
-- **Storage Layer**: Abstracted storage interface with in-memory implementation for development
+- **Storage Layer**: PostgreSQL database with Drizzle ORM for data persistence
 - **API Routes**: RESTful endpoints for tournaments and hands management
 - **Development Setup**: Vite integration for hot reloading in development
 
@@ -45,6 +45,13 @@ The application follows a monorepo structure with a clear separation between cli
 2. **Hand Entry**: During play, users record individual hands with card combinations, positions, and outcomes
 3. **Statistics Calculation**: Backend calculates poker statistics (VPIP, PFR, premium hands, win rate)
 4. **Real-time Updates**: TanStack Query manages cache invalidation for immediate UI updates
+
+## Recent Changes
+
+- **Database Integration**: Added PostgreSQL database with Drizzle ORM for persistent data storage
+- **Card Selector Redesign**: Replaced complex 13x13 grid with efficient 3-step selection (first card, second card, suited/offsuit toggle)
+- **User Interface Improvements**: Enhanced tournament creation form and hand entry workflow
+- **Statistics Integration**: Real-time poker statistics calculation (VPIP, PFR, premium hands, win rate)
 
 ## External Dependencies
 
