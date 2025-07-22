@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { POSITIONS } from "@/lib/poker-utils";
 
 interface PositionSelectorProps {
@@ -10,23 +9,17 @@ export default function PositionSelector({ selectedPosition, onPositionSelect }:
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-2">Position</label>
-      <div className="grid grid-cols-3 gap-1">
+      <select 
+        value={selectedPosition}
+        onChange={(e) => onPositionSelect(e.target.value)}
+        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-poker-green focus:border-poker-green"
+      >
         {POSITIONS.map((position) => (
-          <Button
-            key={position}
-            variant={selectedPosition === position ? "default" : "outline"}
-            size="sm"
-            className={`text-sm font-medium ${
-              selectedPosition === position 
-                ? 'poker-green text-white' 
-                : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
-            }`}
-            onClick={() => onPositionSelect(position)}
-          >
+          <option key={position} value={position}>
             {position}
-          </Button>
+          </option>
         ))}
-      </div>
+      </select>
     </div>
   );
 }
